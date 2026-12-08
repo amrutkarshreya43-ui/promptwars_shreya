@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusPilot — Agentic AI Student Command Center</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">CP</div>
+        <div>
+          <div class="brand-name">CampusPilot</div>
+          <div class="brand-tag">Agentic Academic AI</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="upload">
+          <span class="nav-icon">📄</span>
+          <span>PDF &amp; Timetable Upload</span>
+        </button>
+        <button class="nav-item" data-view="schedule">
+          <span class="nav-icon">🗓️</span>
+          <span>Daily Study Plan</span>
+        </button>
+        <button class="nav-item" data-view="timetable">
+          <span class="nav-icon">⏰</span>
+          <span>Timetable &amp; Extra Lectures</span>
+          <span class="badge badge-danger hidden" id="nav-clash-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <span class="nav-icon">✅</span>
+          <span>Tasks &amp; Deadlines</span>
+          <span class="badge badge-warn hidden" id="nav-urgent-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="attendance">
+          <span class="nav-icon">🎓</span>
+          <span>Attendance &amp; Exams</span>
+        </button>
+        <button class="nav-item" data-view="assistant">
+          <span class="nav-icon">🤖</span>
+          <span>Agentic AI &amp; Q&amp;A</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="ai-mode-pill">
+          <span class="dot dot-amber"></span>
+          <span id="ai-mode-label">Demo AI Engine</span>
+        </div>
+        <div class="status-pill" id="fb-mode-pill">
+          <span class="dot dot-slate"></span>
+          <span id="fb-mode-label">Local Store (Ready for Firebase)</span>
+        </div>
+        <button class="btn btn-secondary btn-sm btn-full" id="open-settings-btn">
+          ⚙️ Connect Firebase &amp; Gemini
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+          <div>
+            <h1 class="page-title" id="page-title">Student Dashboard</h1>
+            <p class="page-subtitle" id="page-subtitle">Unified lectures, practicals, deadlines, attendance &amp; AI study plans</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-accent" id="quick-demo-btn" title="Watch CampusPilot extract an assignment PDF, check timetable, and build a study plan">
+            ✨ Run Agentic PDF Demo
+          </button>
+          <button class="btn btn-outline" id="reorg-missed-btn" title="Check and auto-reorganize missed deadlines">
+            🔄 Auto-Reorganize Missed
+          </button>
+        </div>
+      </header>
+
+      <!-- Live Alert Strip -->
+      <div class="alert-strip hidden" id="alert-strip"></div>
+
+      <!-- Views Container -->
+      <main class="content-body">
+        <!-- 1. DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <div class="stats-grid" id="dashboard-stats"></div>
+
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>🎯 Priority Tasks &amp; Deadlines</h2>
+                  <p class="muted">Ranked by CampusPilot Priority Agent</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="tasks">View all →</button>
+              </div>
+              <div id="dashboard-priority-list" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>📅 Today's AI Study &amp; Class Plan</h2>
+                  <p class="muted" id="today-date-label"></p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="schedule">Full planner →</button>
+              </div>
+              <div id="dashboard-today-plan" class="timeline-list"></div>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>🚨 Alerts &amp; Clash Monitor</h2>
+                  <p class="muted">Submissions, timetable conflicts &amp; low attendance</p>
+                </div>
+              </div>
+              <div id="dashboard-alerts-list" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>💬 Ask CampusPilot</h2>
+                  <p class="muted">Try: "What do I have to complete tomorrow?"</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="assistant">Open full chat →</button>
+              </div>
+              <div class="quick-qa-chips" id="dashboard-qa-chips">
+                <button class="chip" data-q="What do I have to complete tomorrow?">What do I have to complete tomorrow?</button>
+                <button class="chip" data-q="Do I have any timetable clashes?">Any timetable clashes?</button>
+                <button class="chip" data-q="Which subject attendance is lowest?">Lowest attendance?</button>
+                <button class="chip" data-q="When can we fit an extra lecture?">Free slot for extra lecture?</button>
+              </div>
+              <form class="qa-inline-form" id="dashboard-qa-form">
+                <input type="text" id="dashboard-qa-input" placeholder="Ask about deadlines, classes, exams, or study plan..." required />
+                <button type="submit" class="btn btn-primary">Ask</button>
+              </form>
+              <div class="qa-answer-box hidden" id="dashboard-qa-answer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PDF & TIMETABLE UPLOAD VIEW -->
+        <section class="view" id="view-upload">
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>📄 Upload Assignment / Notice PDF</h2>
+                  <p class="muted">AI extracts tasks, submission deadlines, effort &amp; subtasks</p>
+                </div>
+              </div>
+              <div class="dropzone" id="assignment-dropzone">
+                <div class="dropzone-icon">📎</div>
+                <p><strong>Drop an Assignment PDF or syllabus text file here</strong></p>
+                <p class="muted">Supports .pdf, .txt, .md — processed by Gemini 4 Hydrogen (or built-in local extractor)</p>
+                <div class="dropzone-actions">
+                  <label class="btn btn-primary" for="assignment-file-input">Choose PDF / File</label>
+                  <input type="file" id="assignment-file-input" accept=".pdf,.txt,.md" class="hidden" />
+                  <button type="button" class="btn btn-outline" id="sample-assignment-btn">Use Sample Assignment PDF</button>
+                </div>
+              </div>
+
+              <div class="divider"><span>or paste assignment / LMS announcement text</span></div>
+              <textarea id="assignment-text-input" rows="5" placeholder="e.g., CS301 DBMS Lab Assignment 4: Normalize the Hospital Schema to BCNF and write SQL triggers. Submission deadline: Tomorrow 11:59 PM. Worth 15% of practical grade."></textarea>
+              <div class="row-actions">
+                <button class="btn btn-primary" id="extract-assignment-btn">🤖 Extract Deadline &amp; Plan Study</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>🗓️ Upload / Import Timetable</h2>
+                  <p class="muted">Parse timetable PDF/CSV/text or auto-generate a clash-free timetable</p>
+                </div>
+              </div>
+              <div class="dropzone" id="timetable-dropzone">
+                <div class="dropzone-icon">🗂️</div>
+                <p><strong>Drop your semester Timetable (.pdf, .csv, .txt)</strong></p>
+                <p class="muted">Extracts lectures, labs, rooms &amp; checks for overlaps automatically</p>
+                <div class="dropzone-actions">
+                  <label class="btn btn-primary" for="timetable-file-input">Choose Timetable File</label>
+                  <input type="file" id="timetable-file-input" accept=".pdf,.csv,.txt" class="hidden" />
+                  <button type="button" class="btn btn-outline" id="sample-timetable-btn">Load Sample Timetable</button>
+                </div>
+              </div>
+
+              <div class="divider"><span>or paste timetable lines (Day | Start-End | Course | Type | Room)</span></div>
+              <textarea id="timetable-text-input" rows="5" placeholder="Monday | 09:00-10:00 | CS301 DBMS | Lecture | LH-201&#10;Monday | 10:00-12:00 | CS302 OS Lab | Practical | Lab-3"></textarea>
+              <div class="row-actions">
+                <button class="btn btn-primary" id="parse-timetable-btn">📥 Import Timetable &amp; Check Clashes</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>⚡ Live Agentic Extraction &amp; Planning Trace</h2>
+                <p class="muted">Real-time log of Upload → AI Extraction → Storage → Clash Check → Prioritization → Schedule</p>
+              </div>
+            </div>
+            <div id="upload-agent-trace" class="trace-list"></div>
+          </div>
+        </section>
+
+        <!-- 3. DAILY STUDY PLAN VIEW -->
+        <section class="view" id="view-schedule">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>🧠 Personalized Daily Study Schedule</h2>
+                <p class="muted">Automatically fits high-priority tasks around your lectures, labs &amp; break times</p>
+              </div>
+              <div class="header-controls">
+                <select id="schedule-day-select" class="select-input">
+                  <option value="today">Today</option>
+                  <option value="tomorrow">Tomorrow</option>
+                  <option value="day2">In 2 Days</option>
+                </select>
+                <input type="number" id="daily-study-cap" class="number-input" min="1" max="10" value="4" title="Target study hours/day" />
+                <span class="muted">hrs/day</span>
+                <button class="btn btn-primary" id="regenerate-plan-btn">⚡ Regenerate Plan</button>
+              </div>
+            </div>
+            <div id="daily-schedule-timeline" class="timeline-list"></div>
+          </div>
+        </section>
+
+        <!-- 4. TIMETABLE & EXTRA LECTURES VIEW -->
+        <section class="view" id="view-timetable">
+          <div class="grid-2col-wide">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>📚 Weekly Timetable &amp; Clash Detector</h2>
+                  <p class="muted">Red badges mark overlapping classes, practicals, or exam slots</p>
+                </div>
+                <div class="header-controls">
+                  <button class="btn btn-outline btn-sm" id="auto-generate-tt-btn">✨ Auto-Generate Clash-Free Timetable</button>
+                  <button class="btn btn-primary btn-sm" id="open-add-slot-btn">+ Add Class / Exam</button>
+                </div>
+              </div>
+              <div id="clash-banner-box"></div>
+              <div id="weekly-timetable-grid" class="timetable-grid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>➕ Auto Extra Lecture Timing Generator</h2>
+                  <p class="muted">Finds optimal clash-free free slots across the week</p>
+                </div>
+              </div>
+              <form id="extra-lecture-form" class="form-stack">
+                <label>
+                  <span>Course / Subject</span>
+                  <input type="text" id="extra-course" placeholder="e.g. CS301 DBMS" required />
+                </label>
+                <label>
+                  <span>Duration (minutes)</span>
+                  <select id="extra-duration" class="select-input">
+                    <option value="60">60 minutes</option>
+                    <option value="90">90 minutes</option>
+                    <option value="120">120 minutes (Practical/Doubt)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Preferred Time Window</span>
+                  <select id="extra-preference" class="select-input">
+                    <option value="any">Any Free Slot (08:00–18:00)</option>
+                    <option value="morning">Morning (08:00–12:00)</option>
+                    <option value="afternoon">Afternoon (13:00–18:00)</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn btn-primary">🔍 Find Best Extra Lecture Slots</button>
+              </form>
+              <div id="extra-slot-suggestions" class="stack-list mt-md"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. TASKS & DEADLINES VIEW -->
+        <section class="view" id="view-tasks">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>✅ Assignments, Practicals &amp; Deadlines</h2>
+                <p class="muted">Ordered by AI Priority Score; missed deadlines auto-reorganize recovery blocks</p>
+              </div>
+              <div class="header-controls">
+                <select id="tasks-filter" class="select-input">
+                  <option value="all">All Tasks</option>
+                  <option value="pending">Pending &amp; In Progress</option>
+                  <option value="missed">Missed (Needs Catch-up)</option>
+                  <option value="completed">Completed</option>
+                </select>
+                <button class="btn btn-outline btn-sm" id="simulate-missed-btn" title="Simulate a missed deadline to test automatic reorganization">🧪 Simulate Missed Deadline</button>
+                <button class="btn btn-primary btn-sm" id="open-add-task-btn">+ Add Task</button>
+              </div>
+            </div>
+            <div id="tasks-table-list" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. ATTENDANCE & EXAMS VIEW -->
+        <section class="view" id="view-attendance">
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>🎓 Subject Attendance Tracker</h2>
+                  <p class="muted">Tracks 75% minimum requirement and safe bunk / recovery counts</p>
+                </div>
+                <button class="btn btn-primary btn-sm" id="open-add-course-btn">+ Add Subject</button>
+              </div>
+              <div id="attendance-list" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>📝 Upcoming Examinations</h2>
+                  <p class="muted">Automatically factored into study priority &amp; clash checks</p>
+                </div>
+              </div>
+              <div id="exams-list" class="stack-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. AGENTIC AI & Q&A VIEW -->
+        <section class="view" id="view-assistant">
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>🤖 CampusPilot Agentic Chat</h2>
+                  <p class="muted">Ask questions about deadlines, clashes, tomorrow's plan, or attendance</p>
+                </div>
+              </div>
+              <div class="quick-qa-chips" id="assistant-chips">
+                <button class="chip" data-q="What do I have to complete tomorrow?">What do I have to complete tomorrow?</button>
+                <button class="chip" data-q="Summarize my urgent deadlines this week">Urgent deadlines this week</button>
+                <button class="chip" data-q="Identify all timetable clashes and how to fix them">Identify timetable clashes</button>
+                <button class="chip" data-q="If I miss a deadline, how will you reorganize my tasks?">How do you reorganize missed deadlines?</button>
+              </div>
+              <div class="chat-log" id="chat-log"></div>
+              <form class="qa-inline-form mt-sm" id="assistant-chat-form">
+                <input type="text" id="assistant-chat-input" placeholder="Ask CampusPilot anything..." required />
+                <button type="submit" class="btn btn-primary">Send</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>⚡ Agentic AI Demonstration Pipeline</h2>
+                  <p class="muted">Step-by-step trace of autonomous student assistance</p>
+                </div>
+                <button class="btn btn-accent btn-sm" id="run-demo-pipeline-btn">▶ Run Full Demo</button>
+              </div>
+              <div id="demo-pipeline-steps" class="pipeline-steps"></div>
+              <div class="divider"><span>Recent Agent Decisions</span></div>
+              <div id="agent-audit-log" class="trace-list"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal: Firebase & Gemini API -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⚙️ Connect Firebase Firestore &amp; Gemini API</h3>
+        <button class="icon-btn" data-close-modal="settings-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted mb-sm">CampusPilot works out of the box in <strong>Demo Mode</strong>. Add your keys below anytime to enable live <strong>Gemini 4 Hydrogen</strong> PDF/chat AI and <strong>Firebase Firestore</strong> cloud persistence.</p>
+        <form id="settings-form" class="form-stack">
+          <label>
+            <span>Student Profile ID (Firestore document key)</span>
+            <input type="text" id="cfg-student-id" placeholder="student-demo-01" />
+          </label>
+          <label>
+            <span>Gemini API Key (uses <code>gemini-4-hydrogen</code>)</span>
+            <input type="password" id="cfg-gemini-key" placeholder="AIza..." />
+          </label>
+          <div class="divider"><span>Firebase Web Config (Firestore)</span></div>
+          <label>
+            <span>Firebase Project ID</span>
+            <input type="text" id="cfg-fb-project" placeholder="your-project-id" />
+          </label>
+          <label>
+            <span>Firebase API Key</span>
+            <input type="password" id="cfg-fb-apikey" placeholder="AIza..." />
+          </label>
+          <label>
+            <span>Firebase App ID (optional for REST, used by Web SDK)</span>
+            <input type="text" id="cfg-fb-appid" placeholder="1:123456:web:abcdef" />
+          </label>
+          <div class="row-actions">
+            <button type="submit" class="btn btn-primary">Save &amp; Sync</button>
+            <button type="button" class="btn btn-outline" id="test-fb-sync-btn">Test Firebase Sync</button>
+            <button type="button" class="btn btn-ghost" id="reset-demo-data-btn">Reset Demo Data</button>
+          </div>
+        </form>
+        <div id="settings-status" class="mt-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div class="modal-backdrop hidden" id="task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>➕ Add Assignment / Practical / Exam Task</h3>
+        <button class="icon-btn" data-close-modal="task-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-task-form" class="form-stack">
+          <label><span>Title</span><input type="text" id="task-title" required placeholder="e.g., OS Lab Deadlock Simulation" /></label>
+          <div class="grid-2col-tight">
+            <label><span>Course</span><input type="text" id="task-course" required placeholder="e.g., CS302" /></label>
+            <label><span>Type</span>
+              <select id="task-type" class="select-input">
+                <option value="Assignment">Assignment</option>
+                <option value="Practical">Practical</option>
+                <option value="Exam">Examination</option>
+                <option value="Lecture Prep">Lecture Prep</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2col-tight">
+            <label><span>Deadline</span><input type="datetime-local" id="task-deadline" required /></label>
+            <label><span>Estimated Hours</span><input type="number" id="task-hours" min="0.5" max="40" step="0.5" value="2" /></label>
+          </div>
+          <label><span>Notes / Subtasks (comma-separated)</span><input type="text" id="task-notes" placeholder="Read prompt, Code solution, Test edge cases" /></label>
+          <button type="submit" class="btn btn-primary">Add Task &amp; Re-Plan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Timetable Slot Modal -->
+  <div class="modal-backdrop hidden" id="slot-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>➕ Add Lecture / Practical / Exam Slot</h3>
+        <button class="icon-btn" data-close-modal="slot-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-slot-form" class="form-stack">
+          <div class="grid-2col-tight">
+            <label><span>Day</span>
+              <select id="slot-day" class="select-input">
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                <option>Thursday</option><option>Friday</option><option>Saturday</option>
+              </select>
+            </label>
+            <label><span>Type</span>
+              <select id="slot-type" class="select-input">
+                <option value="Lecture">Lecture</option>
+                <option value="Practical">Practical</option>
+                <option value="Extra Lecture">Extra Lecture</option>
+                <option value="Exam">Exam</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2col-tight">
+            <label><span>Start Time</span><input type="time" id="slot-start" value="10:00" required /></label>
+            <label><span>End Time</span><input type="time" id="slot-end" value="11:00" required /></label>
+          </div>
+          <div class="grid-2col-tight">
+            <label><span>Course</span><input type="text" id="slot-course" placeholder="CS301 DBMS" required /></label>
+            <label><span>Room</span><input type="text" id="slot-room" placeholder="LH-204" /></label>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Slot &amp; Check Clashes</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Subject Attendance Modal -->
+  <div class="modal-backdrop hidden" id="course-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🎓 Add Subject for Attendance</h3>
+        <button class="icon-btn" data-close-modal="course-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-course-form" class="form-stack">
+          <label><span>Course Code &amp; Name</span><input type="text" id="course-name" required placeholder="e.g., CS304 Computer Networks" /></label>
+          <div class="grid-2col-tight">
+            <label><span>Classes Attended</span><input type="number" id="course-attended" min="0" value="18" required /></label>
+            <label><span>Total Classes Held</span><input type="number" id="course-total" min="1" value="22" required /></label>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Subject</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Optional PDF.js for rich client-side PDF parsing (gracefully degrades if offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="js/store.js"></script>
+  <script src="js/pdf-ai.js"></script>
+  <script src="js/agent.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
